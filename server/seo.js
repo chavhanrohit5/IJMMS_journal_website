@@ -21,7 +21,7 @@ function pageRange(a) {
   return m ? { first: m[1], last: m[2] } : { first: a.pages || a.artno || '', last: '' };
 }
 const ymd = (d) => String(d || '').replace(/-/g, '/');
-const abstractText = (a) => String(a.abstract || '').replace(/\*\*|\*|\^|~/g, '').replace(/\s+/g, ' ').trim();
+const abstractText = (a) => String(a.abstract || '').replace(/\*\*|\*|\^|~|__/g, '').replace(/\s+/g, ' ').trim();
 const realDoi = (a, S) => !!a.doi && !/^10\.x+\//i.test(a.doi) && !/^10\.x+$/i.test(String(S.doiPrefix || ''));
 
 function articleHead(a, S, site) {
