@@ -15,6 +15,7 @@ const createAuth = require('./auth');
 const createMailer = require('./mailer');
 const seo = require('./seo');
 const stamp = require('./stamp');
+const importer = require('./importer');
 const { renderPdf, findChrome } = require('./pdf');
 
 const env = process.env;
@@ -263,7 +264,7 @@ app.use('/media', express.static(MEDIA, { maxAge: '30d', immutable: true }));
 app.get('/api/bootstrap', wrap(async (req, res) => {
   const u = req.user; const staff = auth.isStaff(u);
   const S = await getSettings();
-  const out = { settings: publicSettings(S, staff), me: u ? auth.publicUser(u) : null, flags: { server: true, smtp: mailer.configured, pdf: !!findChrome(), journal: JOURNAL, imp: !!(u && req.cookies.jsid_admin && u.role !== 'admin'), rzp: rzp.configured(), rzpHook: rzp.webhookOn() } };
+  const out = { settings: publicSettings(S, staff), me: u ? auth.publicUser(u) : null, flags: { server: true, smtp: mailer.configured, pdf: !!findChrome(), journal: JOURNAL, imp: !!(u && req.cookies.jsid_admin && u.role !== 'admin'), rzp: rzp.configured(), rzpHook: rzp.webhookOn(), claude: importer.configured() } };
   const ar = await db.q(staff ? 'SELECT data FROM articles' : "SELECT data FROM articles WHERE status='published'");
   out.articles = ar.rows.filter((r) => staff || U.artPublic(S, r.data)).map((r) => lightArticle(r.data));
   out.subs = []; out.users = []; out.outbox = []; out.revapps = [];
@@ -515,6 +516,8 @@ app.put('/api/subs/:id', auth.requireAuth, wrap(async (req, res) => {
     notifyOffice(S, s, ex && ex.data.status !== 'Draft' ? 'revised' : 'new').catch((e) => console.warn('[mail] office notice:', e.message));
   }
 }));
+importer.mount(app, auth, wrap);
+
 /* ---------------- Razorpay Payment Links (keys only in the server .env) ---------------- */
 const saveSubData = (s) => db.q('UPDATE subs SET data=$2, updated=now() WHERE id=$1', [s.id, JSON.stringify(s)]);
 const rzpAmt = (p) => (p.cur === 'USD' ? '$' : '₹') + Number(p.amount || 0).toLocaleString('en-IN');

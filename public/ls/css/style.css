@@ -187,3 +187,8 @@ table.gl{width:100%;border-collapse:collapse;font-size:14px}table.gl th{width:34
 .dbanner{border-left:4px solid #0e7c7b;background:#f2fbfa;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .dbanner.warn{border-left-color:#b8860b;background:#fffaf0}
 .dcard h3 small{font-weight:400;color:#5b6b7c;font-size:13px}
+
+/* manuscript import + Claude AI formatter */
+.impbox{border:1px dashed #9fc5d9;background:#f6fbfd;border-radius:8px;padding:12px 14px}
+.impbtns{margin:8px 0 4px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.impstat{font-size:13px;margin-top:8px;line-height:1.5}.impstat.ok{color:#1e7d32}.impstat.ing{color:#0e7c7b}.impstat.err{color:#b42318}.impstat.warn{color:#9a6700}
