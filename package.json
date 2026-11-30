@@ -12,6 +12,8 @@
   "dependencies": {
     "express": "^4.22.3",
     "nodemailer": "^7.0.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^3.11.174",
     "pg": "^8.16.0"
   }
 }

@@ -14,6 +14,7 @@ const createDb = require('./db');
 const createAuth = require('./auth');
 const createMailer = require('./mailer');
 const seo = require('./seo');
+const stamp = require('./stamp');
 const { renderPdf, findChrome } = require('./pdf');
 
 const env = process.env;
@@ -86,11 +87,34 @@ async function saveArticle(a) {
   if (issueCerts) a.certIssued = new Date().toISOString();
   saveFigures(a);
   a.title = String(a.title || '').slice(0, 1000);
+  await autoPages(a, ex.rows[0] && ex.rows[0].data);
   await db.q(`INSERT INTO articles(id,status,pub,data,updated) VALUES ($1,$2,$3,$4,now())
     ON CONFLICT (id) DO UPDATE SET status=$2,pub=$3,data=$4,updated=now()`, [a.id, a.status === 'published' ? 'published' : 'draft', a.published || '', JSON.stringify(a)]);
   if (a.status === 'published') warmPdf(a.id).catch((e) => console.warn('[pdf]', e.message));
   if (issueCerts) publicationMail(a).catch((e) => console.warn('[cert]', e.message));
   return a;
+}
+
+/* uploaded layout PDF: count its pages and, unless the editor typed a page range, give the article the next free
+   pages of its volume (continuous pagination: issue 2 continues where issue 1 ended) */
+async function autoPages(a, old) {
+  if (!a.hasPdf) { if (old && old.pagesAuto && a.pages === old.pages) { a.pages = ''; a.pagesAuto = false; } return; }
+  const f = (await db.q('SELECT path FROM files WHERE key=$1', [a.id])).rows[0];
+  if (!f || !fs.existsSync(f.path)) return;
+  try { a.pdfPages = await stamp.countPages(fs.readFileSync(f.path)); } catch (e) { console.warn('[pages]', e.message); return; }
+  const wasAuto = old && old.pagesAuto && (a.pages || '') === (old.pages || '');
+  if (a.pages && !wasAuto && !a.pagesAuto) { a.pagesAuto = false; return; }
+  let start = 0;
+  const cur = stamp.pageRange(a.pages || '');
+  if (wasAuto && cur) start = cur.first;
+  else {
+    const rows = (await db.q('SELECT data FROM articles WHERE id<>$1', [a.id])).rows.map((r) => r.data)
+      .filter((x) => String(x.vol) === String(a.vol) && String(x.year || '') === String(a.year || '') && x.status === 'published');
+    const last = rows.map((x) => stamp.pageRange(x.pages || '')).filter(Boolean).reduce((m, r) => Math.max(m, r.last), 0);
+    start = last + 1;
+  }
+  a.pages = a.pdfPages > 1 ? `${start}\u2013${start + a.pdfPages - 1}` : String(start);
+  a.pagesAuto = true;
 }
 
 /* ---------------- certificates of publication ---------------- */
@@ -409,7 +433,7 @@ app.put('/api/settings', auth.requireAdmin, wrap(async (req, res) => {
 app.put('/api/articles/:id', auth.requireStaff, wrap(async (req, res) => {
   if (req.body.id !== req.params.id) return bad(res, 'Id mismatch.');
   const a = await saveArticle(req.body);
-  res.json({ ok: 1, figures: a.figures || [] });
+  res.json({ ok: 1, figures: a.figures || [], pages: a.pages || '', pagesAuto: !!a.pagesAuto, pdfPages: a.pdfPages || 0 });
 }));
 app.post('/api/articles/bulk', auth.requireStaff, wrap(async (req, res) => {
   const list = Array.isArray(req.body.articles) ? req.body.articles : [];
@@ -823,6 +847,20 @@ app.get('/render/:kind/:id', wrap(async (req, res) => {
   res.send(html);
 }));
 
+/* uploaded layout PDF with placeholders filled, page numbers and QR code; cached until the article or file changes */
+const STAMP_V = 'st1';
+async function finishedPdf(a, f) {
+  const S = await getSettings(); const st = fs.statSync(f.path);
+  const key = crypto.createHash('sha1').update(JSON.stringify([STAMP_V, st.size, st.mtimeMs, a.id, a.title, a.authorsRaw, a.vol, a.issue, a.year, a.pages, a.artno, a.doi, a.received, a.accepted, a.published, a.license, a.corr, a.stampAuto, S.name, S.abbr, S.short, S.license, SITE])).digest('hex').slice(0, 16);
+  const dir = path.join(path.dirname(f.path), 'finished'); if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const out = path.join(dir, `${a.id}-${key}.pdf`);
+  if (fs.existsSync(out)) return out;
+  const r = await stamp.stampPdf(fs.readFileSync(f.path), a, S, SITE, { auto: a.stampAuto !== false });
+  fs.readdirSync(dir).filter((n) => n.startsWith(a.id + '-')).forEach((n) => { try { fs.unlinkSync(path.join(dir, n)); } catch (e) { /* ignore */ } });
+  fs.writeFileSync(out, r.bytes);
+  return out;
+}
+
 /* ---- public article pages, PDFs, sitemap, OAI ---- */
 app.get('/article/:id/pdf', wrap(async (req, res) => {
   const id = req.params.id; if (!ID_RE.test(id)) return res.status(404).send('Not found');
@@ -832,7 +870,13 @@ app.get('/article/:id/pdf', wrap(async (req, res) => {
   const nm = (a.doi ? a.doi.replace(/[\/\\]/g, '_') : id) + '.pdf';
   if (a.hasPdf) {
     const f = (await db.q('SELECT * FROM files WHERE key=$1', [id])).rows[0];
-    if (f && fs.existsSync(f.path)) { res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${nm}"`); return fs.createReadStream(f.path).pipe(res); }
+    if (f && fs.existsSync(f.path)) {
+      res.setHeader('Content-Type', 'application/pdf'); res.setHeader('Content-Disposition', `inline; filename="${nm}"`);
+      const raw = req.query.raw && auth.isStaff(req.user);
+      if (raw || a.stamp === false) return fs.createReadStream(f.path).pipe(res);
+      try { const out = await finishedPdf(a, f); res.setHeader('Cache-Control', 'no-cache'); return fs.createReadStream(out).pipe(res); }
+      catch (e) { console.warn('[stamp]', id, e.message); return fs.createReadStream(f.path).pipe(res); }
+    }
   }
   let file;
   try { file = await articlePdfFile(id); } catch (e) { return res.status(503).send('PDF generation is unavailable: ' + e.message); }

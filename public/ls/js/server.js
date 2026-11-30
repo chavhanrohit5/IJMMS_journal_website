@@ -26,7 +26,7 @@ route=function(){var m=(location.hash||'').match(/^#\/(?:article|admin\/edit)\/(
 /* ----- storage layer ----- */
 DB.fail=false;
 DB.open=function(){return Promise.resolve();};DB.all=function(){return Promise.resolve(ARTS);};DB.allSubs=function(){return Promise.resolve(SUBS);};
-DB.put=function(a){if(isAdmin())return api('PUT','/api/articles/'+encodeURIComponent(a.id),a).then(function(r){if(!a._light&&r.figures&&a.figures)r.figures.forEach(function(f,i){if(a.figures[i])a.figures[i].data=f.data;});return r;});
+DB.put=function(a){if(isAdmin())return api('PUT','/api/articles/'+encodeURIComponent(a.id),a).then(function(r){if(!a._light&&r.figures&&a.figures)r.figures.forEach(function(f,i){if(a.figures[i])a.figures[i].data=f.data;});if(r&&r.pages!==undefined){a.pages=r.pages;a.pagesAuto=r.pagesAuto;if(r.pdfPages)a.pdfPages=r.pdfPages;}return r;});
  if(a.status==='published')return api('POST','/api/articles/'+encodeURIComponent(a.id)+'/view').catch(function(){});return Promise.resolve();};
 DB.del=function(id){return api('DELETE','/api/articles/'+encodeURIComponent(id));};
 DB.putMany=async function(arr){for(var i=0;i<arr.length;i+=25)await api('POST','/api/articles/bulk',{articles:arr.slice(i,i+25)});};
