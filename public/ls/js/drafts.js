@@ -132,7 +132,9 @@ var _drRoute = route; route = function () {
 /* dashboard: drafts card */
 var _drVDash = vDash;
 vDash = function () {
-  var h = _drVDash(), l = dMine(); if (!l.length) return h;
+  var all = SUBS, h; SUBS = SUBS.filter(function (s) { return s.status !== 'Draft'; }); /* drafts get their own card, not the progress tracker or the table */
+  try { h = _drVDash(); } finally { SUBS = all; }
+  var l = dMine(); if (!l.length) return h;
   var card = '<div class="card dcard"><h3>Saved drafts <small>(not submitted yet)</small></h3><table class="t"><tr><th>Title</th><th>Type</th><th>Last saved</th><th></th></tr>'
     + l.map(function (s) { return '<tr><td>' + esc(s.title || 'Untitled draft') + '</td><td>' + esc(s.type || '') + '</td><td>' + esc(dWhen(s.draft && s.draft.savedAt)) + '</td><td style="white-space:nowrap"><a class="btn sm teal" href="#/submit/draft/' + s.id + '">Continue</a> <button class="btn sm ghost" data-act="draftdel" data-id="' + s.id + '">Delete</button></td></tr>'; }).join('') + '</table></div>';
   var i = h.indexOf('<table class="t bd">'); return i > -1 ? h.slice(0, i) + card + h.slice(i) : h + card;
