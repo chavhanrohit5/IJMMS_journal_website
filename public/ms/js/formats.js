@@ -394,6 +394,9 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 /* ==========================================================================
    ACCEPTANCE LETTER - clean, flowing layout (fits A4 and US Letter)
    ========================================================================== */
+/* shrink the letter's contents until everything (signature included) fits inside the border on one page */
+var ACC_FIT='function accFit(){var g=document.querySelector(".pg"),n=document.querySelector(".in");if(!g||!n)return;var cs=getComputedStyle(g),room=g.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);n.style.transform="";n.style.width="";n.style.height="auto";var h=n.scrollHeight,s=Math.min(1,(room-2)/h);if(s<1){n.style.transformOrigin="0 0";n.style.transform="scale("+s+")";n.style.width=(100/s)+"%";n.style.height=(room/s)+"px";}else n.style.height="100%";}document.addEventListener("DOMContentLoaded",accFit);';
+if(typeof DEFAULTS!=='undefined'&&!('isoLine' in DEFAULTS))DEFAULTS.isoLine='An ISO 9001:2015 Certified Journal';
 acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptDate||(s.decision&&s.decision.date)||today());
  var B=typeof pubBrand==='function'?pubBrand():{p:'#0D2B4E',a:'#0E7C7B',g:'#B8860B',soft:'#EAF0F6'};
  var logo=typeof pubLogo==='function'?pubLogo():LOGO_SMALL;
@@ -402,7 +405,7 @@ acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptD
  var apc=S.apcApproved&&typeof apcMail==='function'?apcMail(s):'';
  var css='@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;background:#fff}'
   +'body{font:10.6pt/1.5 Georgia,"Times New Roman",serif;color:#1c2733}'
-  +'.pg{position:relative;width:210mm;height:277mm;margin:10mm auto 0;padding:15mm 19mm 12mm;display:flex;flex-direction:column}'
+  +'.pg{position:relative;width:210mm;height:277mm;margin:10mm auto 0;padding:15mm 19mm 12mm;overflow:hidden}.in{position:relative;display:flex;flex-direction:column;height:100%}'+'.iso{text-align:center;font:bold 7.4pt Arial,sans-serif;letter-spacing:1.6pt;text-transform:uppercase;color:'+B.g+';margin:1.6mm 0 0}.iso:before,.iso:after{content:"";display:inline-block;width:9mm;height:.25mm;background:'+B.g+';vertical-align:middle;margin:0 2.4mm}'
   +'.fr{position:absolute;inset:5mm 7mm;border:.7mm solid '+B.p+';pointer-events:none}.fr2{position:absolute;inset:6.6mm 8.6mm;border:.25mm solid '+B.g+';pointer-events:none}'
   +'.hd{text-align:center}.hd img{height:19mm;width:auto}.rule{height:.9mm;background:linear-gradient(90deg,'+B.p+' 0 70%,'+B.a+' 70% 88%,'+B.g+' 88%);margin:3mm 0 5mm}'
   +'h1{font:bold 17pt/1.1 Georgia,serif;letter-spacing:2.5pt;text-transform:uppercase;color:'+B.p+';text-align:center;margin:0}.tag{text-align:center;font:bold 7.6pt Arial,sans-serif;letter-spacing:2.2pt;color:'+B.a+';text-transform:uppercase;margin:1.5mm 0 5mm}'
@@ -415,7 +418,7 @@ acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptD
   +'.ft{margin-top:5mm;padding-top:2.4mm;border-top:.3mm solid #d5dde6;text-align:center;font:8pt/1.45 Arial,sans-serif;color:#5b6b7c}'
   +'.wm{position:absolute;left:50%;top:50%;width:110mm;transform:translate(-50%,-50%);opacity:.045;pointer-events:none}';
  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Acceptance-Letter-'+esc(s.ref.replace(/\//g,'-'))+'</title><style>'+css+'</style></head><body><div class="pg"><div class="fr"></div><div class="fr2"></div>'+(typeof LOGO_CIRCLE!=='undefined'?'<img class="wm" src="'+LOGO_CIRCLE+'" alt="">':'')
-  +'<div class="hd"><img src="'+logo+'" alt="'+esc(S.name)+'"></div><div class="rule"></div>'
+  +'<div class="in"><div class="hd"><img src="'+logo+'" alt="'+esc(S.name)+'"></div>'+(S.isoLine?'<div class="iso">'+esc(S.isoLine)+'</div>':'')+'<div class="rule"></div>'
   +'<h1>Letter of Acceptance</h1><div class="tag">Accepted for publication</div>'
   +'<div class="meta"><span>Ref: <b>'+esc(s.ref)+'</b></span><span>Date: <b>'+dt+'</b></span></div>'
   +'<p class="to"><b>To</b><br>'+to+'</p><p class="sb">Subject: Acceptance of your manuscript for publication in '+esc(S.short)+'</p>'
@@ -425,4 +428,4 @@ acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptD
   +'<p>'+(apc?esc(apc.trim())+' ':'')+'Please quote the reference number in all correspondence. Thank you for choosing '+esc(S.short)+'.</p>'
   +'<div class="sg"><div>'+signImg(12)+'<div class="line"></div><div class="nm">'+esc(S.editorName||'Editorial Board')+'</div><div class="ds">'+esc(eicLine())+'<br>'+esc(S.email)+'</div></div><div class="seal">ACCEPTED<span>'+esc(S.short)+'</span><small>'+dt+'</small></div></div>'
   +'<div class="ft"><b>'+esc(S.name)+'</b> &middot; '+esc(S.publisher)+(S.address?', '+esc(S.address):'')+(S.issnO?' &middot; E-ISSN '+esc(S.issnO):'')+(S.issnP?' &middot; P-ISSN '+esc(S.issnP):'')+'</div>'
-  +'</div><script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>';};
+  +'</div></div><script>'+ACC_FIT+'window.onload=function(){accFit();setTimeout(function(){accFit();window.print()},500)}<\/script></body></html>';};
