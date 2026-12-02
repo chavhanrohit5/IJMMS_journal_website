@@ -191,7 +191,7 @@ printHTML=function(a){
  else if(H==='citation')head='<div class="h-cite"><div class="lg"><img class="circ" src="'+pubAsset(JID==='ls'?'logo-ls-circle.png':'logo-circle.png')+'" alt="'+esc(S.short)+' logo"></div>'
    +'<div class="nmw"><div class="wtxt"><span>International Journal of</span><span>'+(JID==='ls'?'Modern Life Sciences':'Modern Medicine &amp; Surgery')+'</span><i><b></b></i></div></div>'
    +'<div class="cr"><div class="ty">'+esc(a.type||'Original Research')+'</div>'
-   +'<div class="cl">'+esc(S.abbr)+'. '+esc(a.year)+';'+esc(a.vol)+'('+esc(a.issue)+')'+(a.pages?':'+esc(a.pages):'')+'</div><div class="dl">doi: '+adoi+'</div>'
+   +'<div class="cl">'+esc(S.abbr)+'. '+esc(a.year)+';'+esc(a.vol)+'('+esc(a.issue)+')'+(a.pages?':'+esc(a.pages):'')+'</div>'+(adoi?'<div class="dl">doi: '+adoi+'</div>':'')
    +'<table class="mt">'+((S.issnP||S.issnO)?'<tr><th>ISSN</th><td>'+[S.issnP?esc(S.issnP)+' <span class="k">(Print)</span>':'',S.issnO?esc(S.issnO)+' <span class="k">(Online)</span>':''].filter(Boolean).join(' &middot; ')+'</td></tr>':'')
    +(pubDoiPartner()?'<tr><th>DOI partner</th><td>'+esc(pubDoiPartner())+'</td></tr>':'')
    +(pubHost()?'<tr><th>Web</th><td><a href="'+esc(pubSite())+'">'+esc(pubHost())+'</a></td></tr>':'')

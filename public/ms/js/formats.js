@@ -422,7 +422,7 @@ acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptD
   +'<h1>Letter of Acceptance</h1><div class="tag">Accepted for publication</div>'
   +'<div class="meta"><span>Ref: <b>'+esc(s.ref)+'</b></span><span>Date: <b>'+dt+'</b></span></div>'
   +'<p class="to"><b>To</b><br>'+to+'</p><p class="sb">Subject: Acceptance of your manuscript for publication in '+esc(S.short)+'</p>'
-  +'<p>Dear '+esc(a.name)+',</p><p>We are pleased to inform you that, after peer review and editorial evaluation, the manuscript below has been <b>accepted for publication</b> in the <b>'+esc(S.name)+'</b> ('+esc(S.short)+'). Congratulations to you and your co-authors.</p>'
+  +'<p>Dear '+esc((s.corr&&s.corr.indexOf('@')>-1&&s.corr.split(',')[0].trim())||a.name)+',</p><p>We are pleased to inform you that, after peer review and editorial evaluation, the manuscript below has been <b>accepted for publication</b> in the <b>'+esc(S.name)+'</b> ('+esc(S.short)+'). Congratulations to you and your co-authors.</p>'
   +'<table>'+rows.map(function(r){return '<tr><th>'+r[0]+'</th><td>'+esc(r[1])+'</td></tr>';}).join('')+'</table>'
   +'<div class="nx"><div><b>1. Production</b>Copyediting and typesetting by the editorial office.</div><div><b>2. Proof approval</b>Please check and approve the galley proof within 48 hours.</div><div><b>3. Publication</b>Published online under the '+esc(S.license)+' licence with a certificate for every author.</div></div>'
   +'<p>'+(apc?esc(apc.trim())+' ':'')+'Please quote the reference number in all correspondence. Thank you for choosing '+esc(S.short)+'.</p>'
