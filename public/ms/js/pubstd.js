@@ -14,6 +14,7 @@ function pubBrand(){return JID==='ls'
  ?{p:'#0A5A58',a:'#0E7C7B',g:'#B8860B',soft:'#EAF4F3',ink:'#0B3B3A'}
  :{p:'#0D2B4E',a:'#0E7C7B',g:'#B8860B',soft:'#EAF0F6',ink:'#0D2B4E'};}
 function pubLogo(){if(JID==='ls'&&typeof LS_LOGO_SMALL!=='undefined')return LS_LOGO_SMALL;return typeof LOGO_SMALL!=='undefined'?LOGO_SMALL:'';}
+function pubLogoC(){if(JID==='ls'&&typeof LS_LOGO_CIRCLE!=='undefined')return LS_LOGO_CIRCLE;return typeof LOGO_CIRCLE!=='undefined'?LOGO_CIRCLE:'';}
 function pubSite(){return String(S.website||window.__SITE||location.origin||'').replace(/\/+$/,'');}
 function pubHost(){return pubSite().replace(/^https?:\/\//,'');}
 function pubArtUrl(a){return pubSite()+(window.IJMMS_SERVER?'/article/'+a.id:'/#/article/'+a.id);}
