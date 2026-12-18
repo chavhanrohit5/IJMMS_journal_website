@@ -951,15 +951,15 @@ app.get('/oai', wrap(async (req, res) => {
 app.get('/healthz', wrap(async (req, res) => { await db.q('SELECT 1'); res.json({ ok: 1, journal: JOURNAL }); }));
 
 /* ---- static front end ---- */
-app.use((req, res, next) => { // HTML pages: versioned asset links, never cached stale
+app.use(wrap(async (req, res, next) => { // HTML pages: versioned asset links, canonical + description, never cached stale
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   let n = decodeURIComponent(req.path).replace(/^\/+/, '') || 'index.html';
   if (!/\.html$/.test(n)) { if (n.includes('.')) return next(); n += '.html'; }
   if (n.includes('..') || n.includes('/')) return next();
   const f = path.join(PUBLIC, n); if (!fs.existsSync(f)) return next();
   res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-cache');
-  res.send(verAssets(fs.readFileSync(f, 'utf8')));
-});
+  res.send(verAssets(seo.staticPage(fs.readFileSync(f, 'utf8'), n, await getSettings(), SITE)));
+}));
 app.use(express.static(PUBLIC, { extensions: ['html'], maxAge: '1h' }));
 app.use((req, res) => res.status(404).sendFile(path.join(PUBLIC, '404.html')));
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars

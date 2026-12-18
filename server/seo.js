@@ -77,6 +77,49 @@ function injectShell(html, head, fallback, title) {
   return h;
 }
 
+/* ---------- static pages: canonical, description, crawlable text ----------
+   Both journals share the same page shell, so without this Google treats
+   ijmls.in/about.html as a copy of ijmms.in/about.html, and thin pages as soft 404s. */
+const NOINDEX = new Set(['admin.html', 'login.html', 'register.html', 'dashboard.html', 'progress.html', 'search.html', '404.html']);
+const PAGES = {
+  'index.html': ['Home', (S) => `${S.name} (${S.short}) is a peer-reviewed, open-access ${String(S.freq || '').toLowerCase()} journal published by ${S.publisher}. ${S.tagline || ''}`],
+  'about.html': ['About the journal', (S) => S.about || `${S.name} publishes peer-reviewed, open-access research.`],
+  'current-issue.html': ['Current issue', (S) => `The current issue of ${S.name} (${S.short}): the latest peer-reviewed, open-access articles, free to read and download.`],
+  'archive.html': ['Archive', (S) => `Archive of all volumes and issues of ${S.name} (${S.short}), with every published article free to read and download.`],
+  'subjects.html': ['Subjects', (S) => `Browse ${S.name} (${S.short}) articles by subject area.`],
+  'editorial-board.html': ['Editorial board', (S) => `Editor-in-chief, editors and editorial board members of ${S.name} (${S.short}).`],
+  'author-guidelines.html': ['Author guidelines', (S) => `How to prepare and submit a manuscript to ${S.name} (${S.short}): article types, word limits, structure, references, figures and the peer-review process.`],
+  'submit-manuscript.html': ['Submit a manuscript', (S) => `Submit your manuscript online to ${S.name} (${S.short}). Free submission and double-blind peer review.`],
+  'ethics.html': ['Publication ethics', (S) => `Publication ethics and malpractice statement of ${S.name} (${S.short}): authorship, plagiarism, AI use, conflicts of interest, corrections and retractions.`],
+  'apc.html': ['APC and waivers', (S) => `Article processing charges (APC) of ${S.name} (${S.short}), payable only after acceptance, with waivers and discounts for eligible authors.`],
+  'indexing.html': ['Indexing', (S) => `Indexing, abstracting and DOI information for ${S.name} (${S.short}).`],
+  'contact.html': ['Contact', (S) => `Contact the editorial office of ${S.name} (${S.short}): e-mail ${S.email}, ${S.publisher}, ${S.address}.`],
+  'join-as-reviewer.html': ['Join as a reviewer', (S) => `Apply to join the reviewer panel of ${S.name} (${S.short}) and receive a reviewer certificate for each completed review.`],
+  'copyright-form.html': ['Copyright form', (S) => `Copyright and licence-to-publish form for authors of ${S.name} (${S.short}). Articles are published under the ${S.license} licence.`],
+  'announcements.html': ['Announcements', (S) => `News, calls for papers and announcements from ${S.name} (${S.short}).`],
+  'special-issues.html': ['Special issues', (S) => `Special issues and calls for papers of ${S.name} (${S.short}).`],
+  'faq.html': ['Frequently asked questions', (S) => `Answers to common questions about submitting to and publishing in ${S.name} (${S.short}).`],
+  'compliance.html': ['Compliance', (S) => `Policies and compliance information of ${S.name} (${S.short}).`],
+};
+PAGES['home.html'] = PAGES['index.html'];
+const NAV = ['about.html', 'current-issue.html', 'archive.html', 'editorial-board.html', 'author-guidelines.html', 'submit-manuscript.html', 'apc.html', 'ethics.html', 'indexing.html', 'contact.html'];
+function staticPage(html, file, S, site) {
+  if (NOINDEX.has(file)) return html.replace('</head>', '<meta name="robots" content="noindex">\n</head>');
+  const pg = PAGES[file]; if (!pg) return html;
+  const canon = `${site}/${file === 'index.html' || file === 'home.html' ? '' : file}`;
+  const desc = String(pg[1](S)).replace(/\s+/g, ' ').trim();
+  const issn = [S.issnO && 'eISSN ' + S.issnO, S.issnP && 'pISSN ' + S.issnP].filter(Boolean).join(' · ');
+  const head = `<link rel="canonical" href="${hesc(canon)}">\n<meta name="description" content="${hesc(desc)}">\n<meta property="og:title" content="${hesc(pg[0] + ' | ' + S.name)}">\n<meta property="og:description" content="${hesc(desc)}">\n<meta property="og:url" content="${hesc(canon)}">\n<meta property="og:site_name" content="${hesc(S.name)}">`;
+  let body = `<section class="seo"><h1>${hesc(file === 'index.html' || file === 'home.html' ? S.name : pg[0] + ' – ' + S.name)}</h1><p>${hesc(desc)}</p>`;
+  if (file === 'contact.html') body += `<h2>Editorial office</h2><p>${hesc(S.name)} (${hesc(S.short)})<br>${hesc(S.publisher)}<br>${hesc(S.address)}<br>E-mail: <a href="mailto:${hesc(S.email)}">${hesc(S.email)}</a></p><p>Write to the editorial office about submissions, peer review, the status of your manuscript, article processing charges, copyright forms or joining the editorial board or reviewer panel.</p>`;
+  else if (file === 'index.html' || file === 'home.html' || file === 'about.html') body += `<p>${hesc(S.about || '')}</p>`;
+  body += `<p>${hesc(S.short)} · ${hesc(S.freq || '')} · Open access (${hesc(S.license || '')})${issn ? ' · ' + hesc(issn) : ''} · Published by ${hesc(S.publisher)}, ${hesc(S.address)}.</p>`;
+  body += '<ul>' + NAV.filter((f) => f !== file).map((f) => `<li><a href="/${f}">${hesc(PAGES[f][0])}</a></li>`).join('') + '</ul></section>';
+  let h = html.replace('</head>', head + '\n</head>');
+  h = h.replace(/(<main id="app">)(<\/main>)/, `$1${body}$2`);
+  return h;
+}
+
 function sitemap(arts, site) {
   const pages = ['', 'current-issue.html', 'archive.html', 'about.html', 'editorial-board.html', 'author-guidelines.html', 'ethics.html', 'apc.html', 'indexing.html', 'contact.html', 'subjects.html', 'join-as-reviewer.html', 'copyright-form.html'];
   const u = (loc, last) => `<url><loc>${xesc(loc)}</loc>${last ? `<lastmod>${xesc(last)}</lastmod>` : ''}</url>`;
@@ -151,4 +194,4 @@ function crossrefXml(arts, S, site, depositor) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<doi_batch xmlns="http://www.crossref.org/schema/5.3.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="5.3.1" xsi:schemaLocation="http://www.crossref.org/schema/5.3.1 https://www.crossref.org/schemas/crossref5.3.1.xsd"><head><doi_batch_id>${xesc(S.short)}-${ts}</doi_batch_id><timestamp>${ts}</timestamp><depositor><depositor_name>${xesc(depositor.name)}</depositor_name><email_address>${xesc(depositor.email)}</email_address></depositor><registrant>${xesc(S.publisher)}</registrant></head><body>${body}</body></doi_batch>`;
 }
 
-module.exports = { parseAuthors, articleHead, articleFallback, injectShell, sitemap, oai, crossrefXml, realDoi, refLines };
+module.exports = { staticPage, parseAuthors, articleHead, articleFallback, injectShell, sitemap, oai, crossrefXml, realDoi, refLines };
