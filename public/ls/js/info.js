@@ -175,3 +175,27 @@ vSettings=function(){var h=_vSettings3();var sel=function(id,v){return '<select 
  return h.replace('<button class="btn teal" data-act="savesettings">',blk+'<button class="btn teal" data-act="savesettings">');};
 var _save3=ACT.savesettings;
 ACT.savesettings=function(t){IDX.forEach(function(x){var a=$('s-idx_'+x[0]),b=$('s-idxu_'+x[0]);if(a)S['idx_'+x[0]]=a.value;if(b)S['idxu_'+x[0]]=b.value.trim();});['nlmId','isoText','isoCert','ifVal','ifSrc'].forEach(function(k){var e=$('s-'+k);if(e)S[k]=e.value.trim();});var o=$('s-isoOn');if(o)S.isoOn=o.checked?'1':'0';var v=$('s-vcOn');if(v){S.vcOn=v.checked?'1':'0';}return _save3(t);};
+
+/* ---- Publisher's ISO certifications (Genosync Global Private Limited) ----
+   The certificates belong to the publisher's organisation, not to the journals themselves,
+   so the wording everywhere is "published by an ISO ... certified organisation". */
+var GG_CERTS=[
+ ['ISO 9001:2015','Quality management system','Registration','021225LCATIV/MH122561052','02 Dec 2025','01 Dec 2028'],
+ ['ISO 10002:2018','Quality management &ndash; customer satisfaction (complaints handling)','Registration','021225TRZPJK/MH122561052','02 Dec 2025','01 Dec 2028'],
+ ['ISO 27001:2022','Information security management system','Registration','131225EDMEOX/MH122561052','13 Dec 2025','12 Dec 2028'],
+ ['ISO 21001:2018','Management system for educational organizations','Registration','131225TBNPVI/MH122561052','13 Dec 2025','12 Dec 2028'],
+ ['ISO 13485:2016','Medical devices &ndash; quality management system','Registration','131225OLIPVP/MH122561052','13 Dec 2025','12 Dec 2028'],
+ ['ISO 45001:2018','Occupational health and safety management system','Registration','131225MESOJH/MH122561052','13 Dec 2025','12 Dec 2028'],
+ ['ISO 14155:2020','Good clinical practice','Compliance','131225AKUEAM/MH122561052','13 Dec 2025','12 Dec 2028'],
+ ['ISO 31000:2018','Risk management','Compliance','131225SMUQPE/MH122561052','13 Dec 2025','12 Dec 2028']];
+var GG_ORG='Genosync Global Private Limited';
+isoLine=function(){return S.isoOn==='1'?'<b>Published by an ISO 9001:2015 certified organisation</b> <span style="font-weight:400">('+GG_ORG+')</span>':'';};
+function certCard(){if(S.isoOn!=='1')return '';
+ return '<div class="card certcard"><h3 style="margin-top:0">Quality certifications of the publisher</h3>'
+ +'<p style="font-size:14px;color:#445">'+esc(S.name)+' is published by '+esc(S.publisher)+' ('+GG_ORG+'), Chhatrapati Sambhajinagar, Maharashtra, India. The organisation&rsquo;s management systems are independently certified by Radiance Quality Certifications (London, UK) for the following standards:</p>'
+ +'<div style="overflow-x:auto"><table class="gl certtab"><tr><th>Standard</th><th>Area</th><th>Type</th><th>Certificate no.</th><th>Valid</th></tr>'
+ +GG_CERTS.map(function(c){return '<tr><td><b>'+c[0]+'</b></td><td>'+c[1]+'</td><td>'+c[2]+'</td><td style="font-family:monospace;font-size:12px">'+c[3]+'</td><td style="white-space:nowrap">'+c[4]+' &ndash; '+c[5]+'</td></tr>';}).join('')
+ +'</table></div><p style="font-size:12.5px;color:#667;margin-top:10px">Scope: multidisciplinary services in clinical research, medical writing, scientific and regulatory consulting and healthcare solutions, including their design, management and ethical delivery to investigators, institutions and industry partners. Copies of the certificates are available from the editorial office on request (<a href="mailto:'+esc(S.email)+'">'+esc(S.email)+'</a>).</p></div>';}
+(function(){var s=document.createElement('style');s.textContent='.certtab th{background:#f1f5f9;text-align:left;font-size:12.5px}.certtab td{font-size:13px;vertical-align:top}.certcard{margin-top:18px}';document.head.appendChild(s);})();
+if(typeof vIndexing==='function'){var _ccIdx=vIndexing;vIndexing=function(){var h=_ccIdx(),c=certCard();if(!c)return h;var k='<div class="grid2" style="margin-top:18px">',i=h.indexOf(k);return i>-1?h.slice(0,i)+c+h.slice(i):h;};}
+if(typeof vAbout==='function'){var _ccAbout=vAbout;vAbout=function(){var h=_ccAbout(),c=certCard();if(!c)return h;var i=h.lastIndexOf('</section>');return i>-1?h.slice(0,i)+'<div class="wrap">'+c+'</div>'+h.slice(i):h+c;};}

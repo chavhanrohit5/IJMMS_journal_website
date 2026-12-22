@@ -396,7 +396,6 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
    ========================================================================== */
 /* shrink the letter's contents until everything (signature included) fits inside the border on one page */
 var ACC_FIT='function accFit(){var g=document.querySelector(".pg"),n=document.querySelector(".in");if(!g||!n)return;var cs=getComputedStyle(g),room=g.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);n.style.transform="";n.style.width="";n.style.height="auto";var h=n.scrollHeight,s=Math.min(1,(room-2)/h);if(s<1){n.style.transformOrigin="0 0";n.style.transform="scale("+s+")";n.style.width=(100/s)+"%";n.style.height=(room/s)+"px";}else n.style.height="100%";}document.addEventListener("DOMContentLoaded",accFit);';
-if(typeof DEFAULTS!=='undefined'&&!('isoLine' in DEFAULTS))DEFAULTS.isoLine='An ISO 9001:2015 Certified Journal';
 acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptDate||(s.decision&&s.decision.date)||today());
  var B=typeof pubBrand==='function'?pubBrand():{p:'#0D2B4E',a:'#0E7C7B',g:'#B8860B',soft:'#EAF0F6'};
  var logo=typeof pubLogo==='function'?pubLogo():LOGO_SMALL;
@@ -418,7 +417,7 @@ acceptHTML=function(s){var a=mailAuthor(s);ensureRef(s);var dt=fmtDate(s.acceptD
   +'.ft{margin-top:5mm;padding-top:2.4mm;border-top:.3mm solid #d5dde6;text-align:center;font:8pt/1.45 Arial,sans-serif;color:#5b6b7c}'
   +'.wm{position:absolute;left:50%;top:50%;width:110mm;transform:translate(-50%,-50%);opacity:.045;pointer-events:none}';
  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Acceptance-Letter-'+esc(s.ref.replace(/\//g,'-'))+'</title><style>'+css+'</style></head><body><div class="pg"><div class="fr"></div><div class="fr2"></div>'+(typeof LOGO_CIRCLE!=='undefined'?'<img class="wm" src="'+LOGO_CIRCLE+'" alt="">':'')
-  +'<div class="in"><div class="hd"><img src="'+logo+'" alt="'+esc(S.name)+'"></div>'+(S.isoLine?'<div class="iso">'+esc(S.isoLine)+'</div>':'')+'<div class="rule"></div>'
+  +'<div class="in"><div class="hd"><img src="'+logo+'" alt="'+esc(S.name)+'"></div>'+(S.isoOn!=='0'?'<div class="iso">Published by an ISO 9001:2015 certified organisation</div>':'')+'<div class="rule"></div>'
   +'<h1>Letter of Acceptance</h1><div class="tag">Accepted for publication</div>'
   +'<div class="meta"><span>Ref: <b>'+esc(s.ref)+'</b></span><span>Date: <b>'+dt+'</b></span></div>'
   +'<p class="to"><b>To</b><br>'+to+'</p><p class="sb">Subject: Acceptance of your manuscript for publication in '+esc(S.short)+'</p>'
